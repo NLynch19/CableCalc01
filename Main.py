@@ -128,8 +128,6 @@ def page_project_info():
             do_search = st.form_submit_button("Search Project")
         with f6:
             go_next = st.form_submit_button("Next")
-        # Prev button removed to avoid form context issues
-prev_disabled = st.form_submit_button("Prev", disabled=True)
 
     # Button handlers (outside form to avoid second rerender losing state)
     if create_new:
@@ -193,7 +191,6 @@ def _prefill_from_row(row: pd.Series):
     st.session_state["Location"] = row.get("location", "")
     st.session_state["Project Description"] = row.get("project_description", "")
     st.session_state["Project Notes"] = row.get("project_notes", "")
-
 
 
 # ------------------------------------------------------------
