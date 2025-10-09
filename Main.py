@@ -195,6 +195,7 @@ def _prefill_from_row(row: pd.Series):
     st.session_state["Project Notes"] = row.get("project_notes", "")
 
 
+
 # ------------------------------------------------------------
 # Placeholder pages (unchanged for now)
 # ------------------------------------------------------------
