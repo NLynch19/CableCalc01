@@ -1,3 +1,4 @@
+"""
 CableCalc v1 — Streamlit application with a trimmed Project Information front page
 Author: ChatGPT for Neil
 
