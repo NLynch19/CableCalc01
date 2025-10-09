@@ -129,7 +129,7 @@ def page_project_info():
         with f6:
             go_next = st.form_submit_button("Next")
         # Prev button (disabled look)
-        st.button("Prev", disabled=True)
+prev_disabled = st.form_submit_button("Prev", disabled=True)
 
     # Button handlers (outside form to avoid second rerender losing state)
     if create_new:
