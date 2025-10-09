@@ -1,23 +1,17 @@
-
 """
-CableCalc v1 — Streamlit application scaffold with a Project Information front page
+CableCalc v1 — Streamlit application with a trimmed Project Information front page
 Author: ChatGPT for Neil
 
-How to run locally:
-  1) Create a virtual environment (optional)
-  2) pip install -r requirements.txt   # requirements listed at bottom of this file
-  3) streamlit run cablecalc_app.py
+Run locally:
+  pip install -r requirements.txt
+  streamlit run cablecalc_app.py  # or Main.py if you kept that name
 
-This single file is self‑contained. It will create a ./data folder and an Excel index file
-for projects on first run.
+This file creates ./data/project_index.xlsx on first run.
 """
 
 from __future__ import annotations
-import os
 from pathlib import Path
 from datetime import datetime
-from typing import Dict, Any
-
 import pandas as pd
 import streamlit as st
 
@@ -27,34 +21,29 @@ INDEX_XLSX = DATA_DIR / "project_index.xlsx"
 INDEX_SHEET = "Projects"
 
 # ------------------------------------------------------------
-# Utilities
+# Data utils
 # ------------------------------------------------------------
 
-def _ensure_data_dir() -> None:
+def _ensure_data_dir():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 
-def _ensure_index_file() -> None:
-    """Create the project index Excel file if it doesn't exist."""
+essential_cols = [
+    "project_title",
+    "project_number",
+    "location",
+    "document_number",
+    "rev_no",
+    "project_description",
+    "project_notes",
+    "created_on",
+]
+
+
+def _ensure_index_file():
     if not INDEX_XLSX.exists():
         _ensure_data_dir()
-        df = pd.DataFrame(
-            columns=[
-                "project_no",
-                "project_name",
-                "client",
-                "location",
-                "engineer",
-                "calculation_no",
-                "date",
-                "voltage_level",
-                "frequency_hz",
-                "standards",
-                "ambient_temp_degC",
-                "soil_resistivity_ohm_m",
-                "notes",
-            ]
-        )
+        df = pd.DataFrame(columns=essential_cols)
         with pd.ExcelWriter(INDEX_XLSX, engine="openpyxl") as xw:
             df.to_excel(xw, sheet_name=INDEX_SHEET, index=False)
 
@@ -69,18 +58,18 @@ def _save_index(df: pd.DataFrame) -> None:
         df.to_excel(xw, sheet_name=INDEX_SHEET, index=False)
 
 
-def _next_calc_no(df: pd.DataFrame, project_no: str) -> int:
-    """Return next sequential calculation number for a project."""
-    subset = df[df["project_no"].astype(str) == str(project_no)]
-    if subset.empty:
-        return 1
-    return int(subset["calculation_no"].max()) + 1
+def _get_project(df: pd.DataFrame, project_number: str) -> pd.Series | None:
+    if not project_number:
+        return None
+    match = df[df["project_number"].astype(str) == str(project_number)]
+    return None if match.empty else match.iloc[-1]
 
 
 # ------------------------------------------------------------
-# Session state & Navigation
+# Layout & Nav
 # ------------------------------------------------------------
 
+st.set_page_config(page_title=APP_TITLE, layout="wide")
 if "nav" not in st.session_state:
     st.session_state.nav = "Project Info"
 
@@ -94,102 +83,120 @@ PAGES = [
     "Results / Report",
 ]
 
-st.set_page_config(page_title=APP_TITLE, layout="wide")
-
-# Sidebar brand + nav
 st.sidebar.title("⚡ CableCalc")
 st.session_state.nav = st.sidebar.radio("Navigation", PAGES, index=PAGES.index(st.session_state.nav))
 
+
 # ------------------------------------------------------------
-# Page: Project Info (Front Page)
+# Project Info — matches the user’s minimal common fields
 # ------------------------------------------------------------
 
-def page_project_info() -> None:
+def page_project_info():
     st.title("📘 Project Information")
-    st.caption("Front page for setting up project metadata and creating the first calculation entry.")
+    st.caption("General project setup with only the common fields: title, numbers, location, description, notes.")
 
     df = _load_index()
 
-    # Left/Right layout for a clean aesthetic
-    col1, col2, col3 = st.columns([1.2, 1.2, 1])
-
+    # Form fields laid out to resemble the screenshot
     with st.form("project_info_form", clear_on_submit=False):
-        with col1:
-            project_no = st.text_input("Project No", value="PRJ-0001")
-            project_name = st.text_input("Project Name", value="New Cable Study")
-            client = st.text_input("Client", value="BOC")
-            location = st.text_input("Location", value="Basra")
+        c1, c2, c3 = st.columns([1.2, 1.2, 1])
+        with c1:
+            project_title = st.text_input("Project Title", value="")
+            document_number = st.text_input("Document Number", value="")
+        with c2:
+            project_number = st.text_input("Project Number (required)", value="")
+            rev_no = st.text_input("Rev No", value="")
+        with c3:
+            location = st.text_input("Location", value="")
 
-        with col2:
-            engineer = st.text_input("Engineer", value="Neil Lynch")
-            date_str = st.date_input("Date", value=datetime.today()).strftime("%Y-%m-%d")
-            voltage_level = st.selectbox("Voltage Level", ["400V", "3.3kV", "6.6kV", "11kV", "33kV"], index=3)
-            frequency_hz = st.number_input("Frequency (Hz)", value=50, step=1)
+        st.markdown("---")
+        project_description = st.text_area("Project Description", height=260)
+        st.markdown("---")
+        project_notes = st.text_area("Project Notes", height=220)
 
-        with col3:
-            standards = st.multiselect(
-                "Standards",
-                [
-                    "IEC 60364",
-                    "IEC 60502-1",
-                    "IEC 60502-2",
-                    "BS 7671",
-                    "IEC 62271-200",
-                ],
-                default=["IEC 60502-1", "BS 7671"],
-            )
-            ambient_temp_degC = st.number_input("Ambient Temp (°C)", value=40, step=1)
-            soil_resistivity_ohm_m = st.number_input("Soil Resistivity (Ω·m)", value=1.2, step=0.1, format="%0.1f")
+        # Footer buttons row
+        f1, f2, f3, fspace, f4, f5, f6 = st.columns([1, 1, 1.2, 1, 1.1, 0.7, 0.7])
+        with f1:
+            create_new = st.form_submit_button("Create New Project")
+        with f2:
+            open_recent = st.form_submit_button("Open Recent…")
+        with f3:
+            save_update = st.form_submit_button("Update Save Project")
+        with f4:
+            search_text = st.text_input("", placeholder="Enter Project Number to Search")
+        with f5:
+            do_search = st.form_submit_button("Search Project")
+        with f6:
+            go_next = st.form_submit_button("Next")
+        # Prev button (disabled look)
+        st.button("Prev", disabled=True)
 
-        notes = st.text_area("Notes", height=100, value="Initial setup for cable sizing calculations.")
+    # Button handlers (outside form to avoid second rerender losing state)
+    if create_new:
+        st.experimental_rerun()
 
-        # Show next calculation number (auto)
-        suggested_calc_no = _next_calc_no(df, project_no)
-        st.info(f"Next calculation number will be: {suggested_calc_no}")
-
-        left, right = st.columns([1, 1])
-        with left:
-            submitted = st.form_submit_button("💾 Save / Update Project Entry")
-        with right:
-            show_table = st.form_submit_button("📄 Show Project Index")
-
-    if submitted:
-        new_row = {
-            "project_no": project_no,
-            "project_name": project_name,
-            "client": client,
-            "location": location,
-            "engineer": engineer,
-            "calculation_no": suggested_calc_no,
-            "date": date_str,
-            "voltage_level": voltage_level,
-            "frequency_hz": frequency_hz,
-            "standards": ", ".join(standards),
-            "ambient_temp_degC": ambient_temp_degC,
-            "soil_resistivity_ohm_m": soil_resistivity_ohm_m,
-            "notes": notes,
-        }
-
-        # Upsert logic (unique by project_no + calculation_no)
-        mask = (df["project_no"].astype(str) == str(project_no)) & (df["calculation_no"] == suggested_calc_no)
-        if mask.any():
-            df.loc[mask, :] = new_row
+    if open_recent:
+        # Load the most recently created project
+        if not df.empty:
+            row = df.sort_values("created_on").iloc[-1]
+            _prefill_from_row(row)
+            st.success(f"Opened most recent project: {row['project_number']}")
         else:
+            st.info("No saved projects yet.")
+
+    if do_search and search_text:
+        row = _get_project(df, search_text)
+        if row is not None:
+            _prefill_from_row(row)
+            st.success(f"Loaded project {search_text}")
+        else:
+            st.warning(f"Project {search_text} not found.")
+
+    if save_update:
+        if not project_number.strip():
+            st.error("Project Number is required.")
+        else:
+            new_row = {
+                "project_title": project_title,
+                "project_number": project_number,
+                "location": location,
+                "document_number": document_number,
+                "rev_no": rev_no,
+                "project_description": project_description,
+                "project_notes": project_notes,
+                "created_on": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            }
+            # Upsert on project_number (keep latest by created_on)
+            mask = df["project_number"].astype(str) == str(project_number)
+            df = df.loc[~mask]
             df = pd.concat([df, pd.DataFrame([new_row])], ignore_index=True)
+            _save_index(df)
+            st.success("Project saved.")
 
-        _save_index(df)
-        st.success("Project information saved.")
+    if go_next:
+        st.session_state.nav = "Load & System"
+        st.experimental_rerun()
 
-    if show_table:
-        st.subheader("Project Index")
-        st.dataframe(df, use_container_width=True)
+    # Show index for quick sanity
+    if not df.empty:
+        with st.expander("Show Project Index"):
+            st.dataframe(df.sort_values("created_on"), use_container_width=True)
 
-    st.divider()
-    st.caption("Tip: use the sidebar to move to the next pages when you're ready to start calculations.")
+
+# Helper to prefill (stores into session_state and re-renders the form with defaults)
+
+def _prefill_from_row(row: pd.Series):
+    st.session_state["Project Title"] = row.get("project_title", "")
+    st.session_state["Document Number"] = row.get("document_number", "")
+    st.session_state["Project Number (required)"] = row.get("project_number", "")
+    st.session_state["Rev No"] = row.get("rev_no", "")
+    st.session_state["Location"] = row.get("location", "")
+    st.session_state["Project Description"] = row.get("project_description", "")
+    st.session_state["Project Notes"] = row.get("project_notes", "")
 
 
 # ------------------------------------------------------------
-# Placeholder pages
+# Placeholder pages (unchanged for now)
 # ------------------------------------------------------------
 
 def page_load_system():
@@ -222,10 +229,7 @@ def page_results():
     st.info("Placeholder — compile a one‑click report and export to Excel/Word.")
 
 
-# ------------------------------------------------------------
 # Router
-# ------------------------------------------------------------
-
 page_map = {
     "Project Info": page_project_info,
     "Load & System": page_load_system,
@@ -238,9 +242,7 @@ page_map = {
 
 page_map[st.session_state.nav]()
 
-# ------------------------------------------------------------
-# Inline requirements (copy to requirements.txt if you split files)
-# ------------------------------------------------------------
+# requirements (copy to requirements.txt if needed)
 # streamlit>=1.36
 # pandas>=2.0
 # openpyxl>=3.1
