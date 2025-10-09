@@ -1,4 +1,3 @@
-"""
 CableCalc v1 — Streamlit application with a trimmed Project Information front page
 Author: ChatGPT for Neil
 
@@ -128,7 +127,7 @@ def page_project_info():
             do_search = st.form_submit_button("Search Project")
         with f6:
             go_next = st.form_submit_button("Next")
-        # Prev button (disabled look)
+        # Prev button removed to avoid form context issues
 prev_disabled = st.form_submit_button("Prev", disabled=True)
 
     # Button handlers (outside form to avoid second rerender losing state)
