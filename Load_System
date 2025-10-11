@@ -1,3 +1,5 @@
+import streamlit as st
+
 def page_load_system():
     st.title("🔌 Load & System")
 
@@ -9,11 +11,14 @@ def page_load_system():
 
     # Display project summary (read-only)
     with st.expander("📘 Project Summary", expanded=True):
-        st.markdown(f"**Title:** {project_data['project_title']}")
-        st.markdown(f"**Number:** {project_data['project_number']}")
-        st.markdown(f"**Location:** {project_data['location']}")
-        st.markdown(f"**Document No:** {project_data['document_number']}")
-        st.markdown(f"**Rev No:** {project_data['rev_no']}")
+        for label, key in [
+            ("Title", "project_title"),
+            ("Number", "project_number"),
+            ("Location", "location"),
+            ("Document No", "document_number"),
+            ("Rev No", "rev_no")
+        ]:
+            st.markdown(f"**{label}:** {project_data.get(key, '')}")
 
     # Calculation form
     with st.form("calc_input_form"):
@@ -63,7 +68,7 @@ def page_load_system():
         with f5:
             next_btn = st.form_submit_button("Next")
 
-    # Button logic (placeholder for now)
+    # Button logic
     if new_calc:
         st.info("New calculation started (logic to be added).")
     if save_calc:
